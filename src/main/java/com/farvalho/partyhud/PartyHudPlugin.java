@@ -36,8 +36,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
 	name = "Party HUD",
-	description = "On-screen party frames showing each member's hitpoints, prayer and special attack",
-	tags = {"party", "hud", "frames", "raid"}
+	description = "Party frames with HP, prayer, spec and protection prayer, plus a sidebar for shared gear and inventory",
+	tags = {"party", "hud", "frames", "raid", "prayer", "gear", "equipment", "inventory"}
 )
 @PluginDependency(PartyPlugin.class)
 public class PartyHudPlugin extends Plugin
