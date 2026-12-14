@@ -153,7 +153,8 @@ public class PartyHudPlugin extends Plugin
 
 	private void startSharing()
 	{
-		partyDataService.subscribe(this, PartyDataType.INV, PartyDataType.WORN);
+		partyDataService.subscribe(this, PartyDataType.INV, PartyDataType.WORN,
+			PartyDataType.RUNE_POUCH, PartyDataType.QUIVER);
 
 		requestSync();
 	}
@@ -169,7 +170,8 @@ public class PartyHudPlugin extends Plugin
 
 	private void stopSharing()
 	{
-		partyDataService.unsubscribe(this, PartyDataType.INV, PartyDataType.WORN);
+		partyDataService.unsubscribe(this, PartyDataType.INV, PartyDataType.WORN,
+			PartyDataType.RUNE_POUCH, PartyDataType.QUIVER);
 
 		// Clear what the others are still showing for us
 		if (partyService.isInParty())
@@ -177,6 +179,8 @@ public class PartyHudPlugin extends Plugin
 			final PartyData empty = new PartyData();
 			empty.setInv(new int[0]);
 			empty.setWorn(new int[0]);
+			empty.setRunePouch(new int[0]);
+			empty.setQuiver(new int[0]);
 			partyService.send(empty);
 		}
 	}
@@ -213,7 +217,8 @@ public class PartyHudPlugin extends Plugin
 			{
 				final String name = member.getDisplayName() + (member == local ? " (me)" : "");
 				members.add(new PartyHudPanel.Member(member.getMemberId(), name,
-					snapshotItems(member.getWorn()), snapshotItems(member.getInv())));
+					snapshotItems(member.getWorn()), snapshotItems(member.getInv()),
+					snapshotItems(member.getRunepouch()), snapshotItem(member.getQuiver())));
 			}
 		}
 		return members;

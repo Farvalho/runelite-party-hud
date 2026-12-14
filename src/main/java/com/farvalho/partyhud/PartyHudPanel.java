@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -60,6 +61,9 @@ class PartyHudPanel extends PluginPanel
 		/** Indexed by slot, with nulls for empty slots. The list itself is null if never shared. */
 		List<Slot> equipment;
 		List<Slot> inventory;
+		List<Slot> runePouch;
+		/** Ammunition stored in the quiver */
+		Slot quiver;
 	}
 
 	private final ItemManager itemManager;
@@ -117,6 +121,42 @@ class PartyHudPanel extends PluginPanel
 		repaint();
 	}
 
+	private static boolean isRunePouch(Slot item)
+	{
+		return item.getName().toLowerCase().contains("rune pouch");
+	}
+
+	private static boolean isQuiver(Slot item)
+	{
+		final String name = item.getName().toLowerCase();
+		return name.contains("quiver") || name.contains("dizana");
+	}
+
+	private static String tooltip(Member member, Slot item)
+	{
+		final List<Slot> contents = new ArrayList<>();
+		if (isRunePouch(item) && member.getRunePouch() != null)
+		{
+			member.getRunePouch().stream().filter(Objects::nonNull).forEach(contents::add);
+		}
+		else if (isQuiver(item) && member.getQuiver() != null)
+		{
+			contents.add(member.getQuiver());
+		}
+
+		if (contents.isEmpty())
+		{
+			return item.getName();
+		}
+
+		final StringBuilder text = new StringBuilder("<html>").append(item.getName());
+		for (Slot inside : contents)
+		{
+			text.append("<br>").append(inside.getName()).append(" x ").append(String.format("%,d", inside.getQuantity()));
+		}
+		return text.append("</html>").toString();
+	}
+
 	private static Border boxBorder()
 	{
 		return BorderFactory.createCompoundBorder(
@@ -172,14 +212,14 @@ class PartyHudPanel extends PluginPanel
 		equipment.setOpaque(false);
 		for (int index : EQUIPMENT_LAYOUT)
 		{
-			equipment.add(index < 0 ? gap() : slot(member.getEquipment(), index));
+			equipment.add(index < 0 ? gap() : slot(member, member.getEquipment(), index));
 		}
 
 		final JPanel inventory = new JPanel(new GridLayout(0, INVENTORY_COLUMNS, 1, 1));
 		inventory.setOpaque(false);
 		for (int index = 0; index < INVENTORY_SIZE; index++)
 		{
-			inventory.add(slot(member.getInventory(), index));
+			inventory.add(slot(member, member.getInventory(), index));
 		}
 
 		final JPanel items = new JPanel(new BorderLayout(0, 8));
@@ -205,7 +245,7 @@ class PartyHudPanel extends PluginPanel
 		return label;
 	}
 
-	private JLabel slot(List<Slot> items, int index)
+	private JLabel slot(Member member, List<Slot> items, int index)
 	{
 		final JLabel label = gap();
 		label.setOpaque(true);
@@ -215,7 +255,7 @@ class PartyHudPanel extends PluginPanel
 		final Slot item = items == null || index >= items.size() ? null : items.get(index);
 		if (item != null)
 		{
-			label.setToolTipText(item.getName());
+			label.setToolTipText(tooltip(member, item));
 			itemManager.getImage(item.getId(), item.getQuantity(), item.getQuantity() > 1).addTo(label);
 		}
 
