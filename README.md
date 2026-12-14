@@ -7,11 +7,14 @@ display only: the frames are not clickable.
 It builds on RuneLite's core Party plugin, so join a party from the Party
 sidebar and the frames appear. Alt-drag to move them.
 
+The Party HUD sidebar panel shows each member's equipment and inventory. Click a
+name to collapse it. Items are only visible for members who also run Party HUD
+with "Share my items" turned on. It is off by default.
+
 ## Roadmap
 
 - [x] HUD frames with HP, prayer and spec
-- [ ] Sidebar panel with each member's equipment and inventory
-  (via `PartyDataService`; members will need to share that data)
+- [x] Sidebar panel with each member's equipment and inventory
 - [ ] Appearance options: class-style colours, low-HP highlight, compact layout
 
 ## Development

@@ -30,4 +30,15 @@ public interface PartyHudConfig extends Config
 	{
 		return 130;
 	}
+
+	@ConfigItem(
+		keyName = "shareItems",
+		name = "Share my items",
+		description = "Let party members running Party HUD see your equipment and inventory",
+		position = 3
+	)
+	default boolean shareItems()
+	{
+		return false;
+	}
 }
