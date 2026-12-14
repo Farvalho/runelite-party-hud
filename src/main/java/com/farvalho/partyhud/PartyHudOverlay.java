@@ -28,6 +28,7 @@ class PartyHudOverlay extends Overlay
 	private static final int BAR_HEIGHT = 14;
 	private static final int FRAME_GAP = 4;
 	private static final int FRAME_HEIGHT = NAME_HEIGHT + 3 * BAR_HEIGHT + 2 * PADDING;
+	private static final int COMPACT_HEIGHT = NAME_HEIGHT + 2 * PADDING;
 
 	private static final Color BACKGROUND = new Color(20, 20, 20, 170);
 	private static final Color BAR_BACKGROUND = new Color(0, 0, 0, 150);
@@ -39,6 +40,7 @@ class PartyHudOverlay extends Overlay
 
 	private final PartyService partyService;
 	private final PartyHudConfig config;
+
 	private final SpriteManager spriteManager;
 	private final Map<Integer, BufferedImage> headIcons = new HashMap<>();
 
@@ -62,8 +64,11 @@ class PartyHudOverlay extends Overlay
 		graphics.setFont(FontManager.getRunescapeSmallFont());
 
 		final int width = config.frameWidth();
+		final boolean compact = config.compactMode();
+		final int height = compact ? COMPACT_HEIGHT : FRAME_HEIGHT;
+		final int columns = Math.max(1, config.columns());
 		final PartyMember local = partyService.getLocalMember();
-		int y = 0;
+		int count = 0;
 
 		for (PartyMember member : partyService.getMembers())
 		{
@@ -72,21 +77,62 @@ class PartyHudOverlay extends Overlay
 				continue;
 			}
 
-			renderFrame(graphics, member, member == local, y, width);
-			y += FRAME_HEIGHT + FRAME_GAP;
+			// Fill each row left to right before starting the next
+			final Graphics2D frame = (Graphics2D) graphics.create();
+			frame.translate(count % columns * (width + FRAME_GAP), count / columns * (height + FRAME_GAP));
+			if (compact)
+			{
+				renderCompactFrame(frame, member, member == local, width);
+			}
+			else
+			{
+				renderFrame(frame, member, member == local, width);
+			}
+			frame.dispose();
+			count++;
 		}
 
-		return y == 0 ? null : new Dimension(width, y - FRAME_GAP);
+		if (count == 0)
+		{
+			return null;
+		}
+
+		final int usedColumns = Math.min(columns, count);
+		final int rows = (count + columns - 1) / columns;
+		return new Dimension(usedColumns * (width + FRAME_GAP) - FRAME_GAP, rows * (height + FRAME_GAP) - FRAME_GAP);
 	}
 
-	private void renderFrame(Graphics2D graphics, PartyMember member, boolean isSelf, int y, int width)
+	private static String name(PartyMember member, boolean isSelf)
+	{
+		return isSelf ? member.getDisplayName() + " (me)" : member.getDisplayName();
+	}
+
+	private void renderCompactFrame(Graphics2D graphics, PartyMember member, boolean isSelf, int width)
 	{
 		graphics.setColor(BACKGROUND);
-		graphics.fillRect(0, y, width, FRAME_HEIGHT);
-		drawText(graphics, isSelf ? member.getDisplayName() + " (me)" : member.getDisplayName(), PADDING, y + PADDING, NAME_HEIGHT);
-		renderProtectionPrayer(graphics, member, y + PADDING, width);
+		graphics.fillRect(0, 0, width, COMPACT_HEIGHT);
 
-		int barY = y + PADDING + NAME_HEIGHT;
+		final int current = member.getStatBoost(Skill.HITPOINTS);
+		final int max = member.getStatBase(Skill.HITPOINTS);
+		final int barWidth = width - 2 * PADDING;
+		graphics.setColor(BAR_BACKGROUND);
+		graphics.fillRect(PADDING, PADDING, barWidth, NAME_HEIGHT);
+		graphics.setColor(hitpointsColor(current, max));
+		graphics.fillRect(PADDING, PADDING, filledWidth(barWidth, current, max), NAME_HEIGHT);
+
+		final String name = name(member, isSelf);
+		drawText(graphics, name, (width - graphics.getFontMetrics().stringWidth(name)) / 2, PADDING, NAME_HEIGHT);
+		renderProtectionPrayer(graphics, member, PADDING, width);
+	}
+
+	private void renderFrame(Graphics2D graphics, PartyMember member, boolean isSelf, int width)
+	{
+		graphics.setColor(BACKGROUND);
+		graphics.fillRect(0, 0, width, FRAME_HEIGHT);
+		drawText(graphics, name(member, isSelf), PADDING, PADDING, NAME_HEIGHT);
+		renderProtectionPrayer(graphics, member, PADDING, width);
+
+		int barY = PADDING + NAME_HEIGHT;
 		final Color hitpoints = hitpointsColor(member.getStatBoost(Skill.HITPOINTS), member.getStatBase(Skill.HITPOINTS));
 		renderStat(graphics, member, Skill.HITPOINTS, hitpoints, barY, width);
 		barY += BAR_HEIGHT;
@@ -194,8 +240,7 @@ class PartyHudOverlay extends Overlay
 	private void renderBar(Graphics2D graphics, int value, int max, String label, Color color, int y, int width)
 	{
 		final int barWidth = width - 2 * PADDING;
-		// Boosted values can exceed the maximum, so clamp the fill
-		final int filled = max <= 0 ? 0 : Math.min(barWidth, Math.max(0, barWidth * value / max));
+		final int filled = filledWidth(barWidth, value, max);
 
 		graphics.setColor(BAR_BACKGROUND);
 		graphics.fillRect(PADDING, y, barWidth, BAR_HEIGHT - 1);
@@ -204,6 +249,12 @@ class PartyHudOverlay extends Overlay
 
 		final FontMetrics metrics = graphics.getFontMetrics();
 		drawText(graphics, label, (width - metrics.stringWidth(label)) / 2, y, BAR_HEIGHT - 1);
+	}
+
+	private static int filledWidth(int barWidth, int value, int max)
+	{
+		// Boosted values can exceed the maximum, so clamp the fill
+		return max <= 0 ? 0 : Math.min(barWidth, Math.max(0, barWidth * value / max));
 	}
 
 	private void drawText(Graphics2D graphics, String text, int x, int y, int height)

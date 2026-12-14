@@ -15,6 +15,11 @@ name to collapse it, hover a rune pouch or quiver
 to see what's inside, or search to find who has an item. Items are only visible for members who also run Party HUD
 with "Share my items" turned on. It is off by default.
 
+## Layout
+
+Compact mode shrinks each frame to a single hitpoints bar with the member's name.
+"Number of columns" arranges frames in a grid for larger groups.
+
 ## Roadmap
 
 - [x] HUD frames with HP, prayer and spec

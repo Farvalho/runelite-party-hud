@@ -41,4 +41,27 @@ public interface PartyHudConfig extends Config
 	{
 		return false;
 	}
+
+	@ConfigItem(
+		keyName = "compactMode",
+		name = "Compact mode",
+		description = "Show each member as a single hitpoints bar with their name",
+		position = 4
+	)
+	default boolean compactMode()
+	{
+		return false;
+	}
+
+	@Range(min = 1, max = 8)
+	@ConfigItem(
+		keyName = "columns",
+		name = "Number of columns",
+		description = "How many frames to place side by side",
+		position = 5
+	)
+	default int columns()
+	{
+		return 1;
+	}
 }
