@@ -4,6 +4,9 @@ A RuneLite plugin that shows your party's hitpoints, prayer and special attack
 as on-screen frames, in the style of World of Warcraft's party frames. It is
 display only: the frames are not clickable.
 
+An icon in the top right of a frame shows the member's protection prayer (melee,
+missiles or magic). This needs them to be running Party HUD.
+
 It builds on RuneLite's core Party plugin, so join a party from the Party
 sidebar and the frames appear. Alt-drag to move them.
 

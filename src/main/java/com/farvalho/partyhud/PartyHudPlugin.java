@@ -80,9 +80,14 @@ public class PartyHudPlugin extends Plugin
 			.build();
 		clientToolbar.addNavigation(navButton);
 
+		partyDataService.subscribe(this, PartyDataType.ACTIVE_PRAYERS);
 		if (config.shareItems())
 		{
 			startSharing();
+		}
+		else
+		{
+			requestSync();
 		}
 		refreshPanel();
 	}
@@ -91,6 +96,7 @@ public class PartyHudPlugin extends Plugin
 	protected void shutDown()
 	{
 		stopSharing();
+		partyDataService.unsubscribe(this, PartyDataType.ACTIVE_PRAYERS);
 		clientToolbar.removeNavigation(navButton);
 		overlayManager.remove(overlay);
 		panel = null;
