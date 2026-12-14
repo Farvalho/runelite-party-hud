@@ -27,7 +27,8 @@ default).
 
 - [x] HUD frames with HP, prayer and spec
 - [x] Sidebar panel with each member's equipment and inventory
-- [ ] Appearance options: class-style colours, low-HP highlight, compact layout
+- [x] Low-HP highlight and compact layout
+- [ ] Class-style colours
 
 ## Development
 
