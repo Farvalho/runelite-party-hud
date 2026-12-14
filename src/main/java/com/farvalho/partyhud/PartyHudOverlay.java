@@ -9,7 +9,9 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.inject.Inject;
+import lombok.Getter;
 import net.runelite.api.Client;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
@@ -48,6 +50,10 @@ class PartyHudOverlay extends Overlay
 
 	private final SpriteManager spriteManager;
 	private final Map<Integer, BufferedImage> headIcons = new HashMap<>();
+
+	/** Each member's world by member id, filled in by the plugin */
+	@Getter
+	private final Map<Long, Integer> worlds = new ConcurrentHashMap<>();
 
 	@Inject
 	private PartyHudOverlay(Client client, PartyService partyService, PartyHudConfig config, SpriteManager spriteManager)
@@ -115,6 +121,13 @@ class PartyHudOverlay extends Overlay
 
 	private boolean isAway(PartyMember member)
 	{
+		// Unknown for members without this plugin, leaving only the distance check
+		final Integer world = worlds.get(member.getMemberId());
+		if (world != null && world != client.getWorld())
+		{
+			return true;
+		}
+
 		final Player player = client.getLocalPlayer();
 		// distanceTo is huge for another floor, so that fades too
 		return player != null && member.getCoord() != null

@@ -19,7 +19,9 @@ with "Share my items" turned on. It is off by default.
 
 Compact mode shrinks each frame to a single hitpoints bar with the member's name.
 "Number of columns" arranges frames in a grid for larger groups. Frames fade when
-a member is far away or on another floor.
+a member is far away, on another floor or on another world. Detecting the world
+needs them to be running Party HUD with "Share my world" turned on (off by
+default).
 
 ## Roadmap
 

@@ -68,7 +68,7 @@ public interface PartyHudConfig extends Config
 	@ConfigItem(
 		keyName = "fadeDistant",
 		name = "Fade distant members",
-		description = "Fade frames of members who are far away or on another floor",
+		description = "Fade frames of members who are far away, on another floor or on another world",
 		position = 6
 	)
 	default boolean fadeDistant()
@@ -86,5 +86,16 @@ public interface PartyHudConfig extends Config
 	default int fadeDistance()
 	{
 		return 30;
+	}
+
+	@ConfigItem(
+		keyName = "shareWorld",
+		name = "Share my world",
+		description = "Tell party members which world you're on, so your frame fades for those elsewhere",
+		position = 8
+	)
+	default boolean shareWorld()
+	{
+		return false;
 	}
 }

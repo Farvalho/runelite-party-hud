@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import net.runelite.api.Client;
 import net.runelite.api.Item;
+import net.runelite.api.events.GameTick;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -19,6 +21,7 @@ import net.runelite.client.party.PartyDataService;
 import net.runelite.client.party.PartyDataType;
 import net.runelite.client.party.PartyMember;
 import net.runelite.client.party.PartyService;
+import net.runelite.client.party.WSClient;
 import net.runelite.client.party.events.UserJoin;
 import net.runelite.client.party.events.UserPart;
 import net.runelite.client.party.messages.PartyData;
@@ -63,6 +66,15 @@ public class PartyHudPlugin extends Plugin
 	@Inject
 	private PartyHudConfig config;
 
+	@Inject
+	private Client client;
+
+	@Inject
+	private WSClient wsClient;
+
+	/** The world last sent to the party, or 0 to send it again */
+	private volatile int sentWorld;
+
 	private PartyHudPanel panel;
 	private NavigationButton navButton;
 
@@ -70,6 +82,8 @@ public class PartyHudPlugin extends Plugin
 	protected void startUp()
 	{
 		overlayManager.add(overlay);
+		wsClient.registerMessage(PartyHudWorld.class);
+		sentWorld = 0;
 
 		panel = injector.getInstance(PartyHudPanel.class);
 		navButton = NavigationButton.builder()
@@ -96,9 +110,15 @@ public class PartyHudPlugin extends Plugin
 	protected void shutDown()
 	{
 		stopSharing();
+		if (config.shareWorld())
+		{
+			clearWorld();
+		}
 		partyDataService.unsubscribe(this, PartyDataType.ACTIVE_PRAYERS);
 		clientToolbar.removeNavigation(navButton);
 		overlayManager.remove(overlay);
+		wsClient.unregisterMessage(PartyHudWorld.class);
+		overlay.getWorlds().clear();
 		panel = null;
 		navButton = null;
 	}
@@ -112,7 +132,25 @@ public class PartyHudPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!event.getGroup().equals("party-hud") || !event.getKey().equals("shareItems"))
+		if (!event.getGroup().equals("party-hud"))
+		{
+			return;
+		}
+
+		if (event.getKey().equals("shareWorld"))
+		{
+			if (config.shareWorld())
+			{
+				sentWorld = 0;
+			}
+			else
+			{
+				clearWorld();
+			}
+			return;
+		}
+
+		if (!event.getKey().equals("shareItems"))
 		{
 			return;
 		}
@@ -130,18 +168,23 @@ public class PartyHudPlugin extends Plugin
 	@Subscribe
 	public void onPartyChanged(PartyChanged event)
 	{
+		overlay.getWorlds().clear();
+		sentWorld = 0;
 		refreshPanel();
 	}
 
 	@Subscribe
 	public void onUserJoin(UserJoin event)
 	{
+		// The newcomer doesn't know our world yet
+		sentWorld = 0;
 		refreshPanel();
 	}
 
 	@Subscribe
 	public void onUserPart(UserPart event)
 	{
+		overlay.getWorlds().remove(event.getMemberId());
 		refreshPanel();
 	}
 
@@ -149,6 +192,45 @@ public class PartyHudPlugin extends Plugin
 	public void onPartyData(PartyData event)
 	{
 		refreshPanel();
+	}
+
+	@Subscribe
+	public void onUserSync(UserSync event)
+	{
+		sentWorld = 0;
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		final int world = client.getWorld();
+		if (config.shareWorld() && world != sentWorld && partyService.isInParty())
+		{
+			sentWorld = world;
+			partyService.send(new PartyHudWorld(world));
+		}
+	}
+
+	@Subscribe
+	public void onPartyHudWorld(PartyHudWorld event)
+	{
+		// 0 means they've stopped sharing it
+		if (event.getWorld() == 0)
+		{
+			overlay.getWorlds().remove(event.getMemberId());
+		}
+		else
+		{
+			overlay.getWorlds().put(event.getMemberId(), event.getWorld());
+		}
+	}
+
+	private void clearWorld()
+	{
+		if (partyService.isInParty())
+		{
+			partyService.send(new PartyHudWorld(0));
+		}
 	}
 
 	private void startSharing()
