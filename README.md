@@ -23,13 +23,6 @@ a member is far away, on another floor or on another world. Detecting the world
 needs them to be running Party HUD with "Share my world" turned on (off by
 default).
 
-## Roadmap
-
-- [x] HUD frames with HP, prayer and spec
-- [x] Sidebar panel with each member's equipment and inventory
-- [x] Low-HP highlight and compact layout
-- [ ] Class-style colours
-
 ## Development
 
 Requires JDK 11 or newer.
