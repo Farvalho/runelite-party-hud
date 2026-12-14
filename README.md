@@ -18,7 +18,8 @@ with "Share my items" turned on. It is off by default.
 ## Layout
 
 Compact mode shrinks each frame to a single hitpoints bar with the member's name.
-"Number of columns" arranges frames in a grid for larger groups.
+"Number of columns" arranges frames in a grid for larger groups. Frames fade when
+a member is far away or on another floor.
 
 ## Roadmap
 

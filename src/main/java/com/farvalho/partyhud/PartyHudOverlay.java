@@ -1,5 +1,6 @@
 package com.farvalho.partyhud;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -9,6 +10,8 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.Skill;
 import net.runelite.api.HeadIcon;
@@ -29,6 +32,7 @@ class PartyHudOverlay extends Overlay
 	private static final int FRAME_GAP = 4;
 	private static final int FRAME_HEIGHT = NAME_HEIGHT + 3 * BAR_HEIGHT + 2 * PADDING;
 	private static final int COMPACT_HEIGHT = NAME_HEIGHT + 2 * PADDING;
+	private static final float FADED_ALPHA = 0.4f;
 
 	private static final Color BACKGROUND = new Color(20, 20, 20, 170);
 	private static final Color BAR_BACKGROUND = new Color(0, 0, 0, 150);
@@ -38,6 +42,7 @@ class PartyHudOverlay extends Overlay
 	private static final Color PRAYER = new Color(35, 65, 160);
 	private static final Color SPECIAL = new Color(40, 120, 170);
 
+	private final Client client;
 	private final PartyService partyService;
 	private final PartyHudConfig config;
 
@@ -45,9 +50,10 @@ class PartyHudOverlay extends Overlay
 	private final Map<Integer, BufferedImage> headIcons = new HashMap<>();
 
 	@Inject
-	private PartyHudOverlay(PartyService partyService, PartyHudConfig config, SpriteManager spriteManager)
+	private PartyHudOverlay(Client client, PartyService partyService, PartyHudConfig config, SpriteManager spriteManager)
 	{
 		this.spriteManager = spriteManager;
+		this.client = client;
 		this.partyService = partyService;
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
@@ -80,6 +86,11 @@ class PartyHudOverlay extends Overlay
 			// Fill each row left to right before starting the next
 			final Graphics2D frame = (Graphics2D) graphics.create();
 			frame.translate(count % columns * (width + FRAME_GAP), count / columns * (height + FRAME_GAP));
+			if (member != local && config.fadeDistant() && isAway(member))
+			{
+				frame.setComposite(AlphaComposite.SrcOver.derive(FADED_ALPHA));
+			}
+
 			if (compact)
 			{
 				renderCompactFrame(frame, member, member == local, width);
@@ -100,6 +111,14 @@ class PartyHudOverlay extends Overlay
 		final int usedColumns = Math.min(columns, count);
 		final int rows = (count + columns - 1) / columns;
 		return new Dimension(usedColumns * (width + FRAME_GAP) - FRAME_GAP, rows * (height + FRAME_GAP) - FRAME_GAP);
+	}
+
+	private boolean isAway(PartyMember member)
+	{
+		final Player player = client.getLocalPlayer();
+		// distanceTo is huge for another floor, so that fades too
+		return player != null && member.getCoord() != null
+			&& player.getWorldLocation().distanceTo(member.getCoord()) > config.fadeDistance();
 	}
 
 	private static String name(PartyMember member, boolean isSelf)

@@ -64,4 +64,27 @@ public interface PartyHudConfig extends Config
 	{
 		return 1;
 	}
+
+	@ConfigItem(
+		keyName = "fadeDistant",
+		name = "Fade distant members",
+		description = "Fade frames of members who are far away or on another floor",
+		position = 6
+	)
+	default boolean fadeDistant()
+	{
+		return true;
+	}
+
+	@Range(min = 5, max = 200)
+	@ConfigItem(
+		keyName = "fadeDistance",
+		name = "Fade distance",
+		description = "How many tiles away a member is before their frame fades",
+		position = 7
+	)
+	default int fadeDistance()
+	{
+		return 30;
+	}
 }
