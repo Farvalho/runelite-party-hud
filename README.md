@@ -11,8 +11,8 @@ It builds on RuneLite's core Party plugin, so join a party from the Party
 sidebar and the frames appear. Alt-drag to move them.
 
 The Party HUD sidebar panel shows each member's equipment and inventory. Click a
-name to collapse it, or hover a rune pouch or quiver
-to see what's inside. Items are only visible for members who also run Party HUD
+name to collapse it, hover a rune pouch or quiver
+to see what's inside, or search to find who has an item. Items are only visible for members who also run Party HUD
 with "Share my items" turned on. It is off by default.
 
 ## Roadmap

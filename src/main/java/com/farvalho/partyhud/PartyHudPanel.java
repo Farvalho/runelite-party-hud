@@ -8,9 +8,12 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import javax.inject.Inject;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -18,11 +21,14 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.border.Border;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import lombok.Value;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.IconTextField;
 import net.runelite.client.ui.components.PluginErrorPanel;
 
 /**
@@ -70,13 +76,45 @@ class PartyHudPanel extends PluginPanel
 	private final Set<Long> collapsed = new HashSet<>();
 	private List<Member> members;
 	private boolean built;
+	private final IconTextField search = new IconTextField();
+	private final JPanel content = new JPanel();
 
 	@Inject
 	private PartyHudPanel(ItemManager itemManager)
 	{
 		this.itemManager = itemManager;
 		setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+		setLayout(new BorderLayout(0, 8));
+
+		search.setIcon(IconTextField.Icon.SEARCH);
+		search.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 16, 30));
+		search.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		search.setHoverBackgroundColor(ColorScheme.DARK_GRAY_HOVER_COLOR);
+		search.addClearListener(this::rebuild);
+		search.getDocument().addDocumentListener(new DocumentListener()
+		{
+			@Override
+			public void insertUpdate(DocumentEvent e)
+			{
+				rebuild();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent e)
+			{
+				rebuild();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent e)
+			{
+				rebuild();
+			}
+		});
+		add(search, BorderLayout.NORTH);
+
+		content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+		add(content, BorderLayout.CENTER);
 	}
 
 	/**
@@ -97,9 +135,11 @@ class PartyHudPanel extends PluginPanel
 
 	private void rebuild()
 	{
-		removeAll();
+		content.removeAll();
 
 		final boolean empty = members == null || members.isEmpty();
+		search.setVisible(!empty);
+		final String query = search.getText().trim().toLowerCase();
 
 		if (empty)
 		{
@@ -107,18 +147,100 @@ class PartyHudPanel extends PluginPanel
 			message.setContent("Party HUD", members == null
 				? "Join a party from the Party sidebar to see your members' items."
 				: "Waiting for party members to log in.");
-			add(message);
+			content.add(message);
+		}
+		else if (!query.isEmpty())
+		{
+			addSearchResults(query);
 		}
 		else
 		{
 			for (Member member : members)
 			{
-				add(memberBox(member));
+				content.add(memberBox(member));
 			}
 		}
 
 		revalidate();
 		repaint();
+	}
+
+	private void addSearchResults(String query)
+	{
+		// Item name, then how many each member has
+		final Map<String, Map<String, Long>> results = new TreeMap<>();
+		final List<String> notSharing = new ArrayList<>();
+
+		for (Member member : members)
+		{
+			if (member.getEquipment() == null && member.getInventory() == null)
+			{
+				notSharing.add(member.getName());
+				continue;
+			}
+
+			for (Slot item : carried(member))
+			{
+				if (item.getName().toLowerCase().contains(query))
+				{
+					results.computeIfAbsent(item.getName(), k -> new LinkedHashMap<>())
+						.merge(member.getName(), (long) item.getQuantity(), Long::sum);
+				}
+			}
+		}
+
+		results.forEach((item, owners) ->
+		{
+			final JPanel box = resultBox();
+			final JLabel title = new JLabel(item);
+			title.setFont(FontManager.getRunescapeBoldFont());
+			box.add(title);
+			owners.forEach((owner, quantity) -> box.add(smallLabel(owner + ": " + String.format("%,d", quantity))));
+			content.add(box);
+		});
+
+		if (results.isEmpty())
+		{
+			final JPanel box = resultBox();
+			box.add(smallLabel("No matching items."));
+			content.add(box);
+		}
+
+		// So a missing name isn't mistaken for not having the item
+		if (!notSharing.isEmpty())
+		{
+			final JPanel box = resultBox();
+			box.add(smallLabel("<html>Not sharing items: " + String.join(", ", notSharing) + "</html>"));
+			content.add(box);
+		}
+	}
+
+	/** Everything a member has on them, including what's inside a rune pouch or quiver */
+	private static List<Slot> carried(Member member)
+	{
+		final List<Slot> items = new ArrayList<>();
+		if (member.getEquipment() != null)
+		{
+			items.addAll(member.getEquipment());
+		}
+		if (member.getInventory() != null)
+		{
+			items.addAll(member.getInventory());
+		}
+		items.removeIf(Objects::isNull);
+
+		// The game remembers what's in these even when they're banked, so check they're carried
+		final boolean hasPouch = items.stream().anyMatch(PartyHudPanel::isRunePouch);
+		final boolean hasQuiver = items.stream().anyMatch(PartyHudPanel::isQuiver);
+		if (hasPouch && member.getRunePouch() != null)
+		{
+			member.getRunePouch().stream().filter(Objects::nonNull).forEach(items::add);
+		}
+		if (hasQuiver && member.getQuiver() != null)
+		{
+			items.add(member.getQuiver());
+		}
+		return items;
 	}
 
 	private static boolean isRunePouch(Slot item)
@@ -155,6 +277,14 @@ class PartyHudPanel extends PluginPanel
 			text.append("<br>").append(inside.getName()).append(" x ").append(String.format("%,d", inside.getQuantity()));
 		}
 		return text.append("</html>").toString();
+	}
+
+	private static JPanel resultBox()
+	{
+		final JPanel box = new JPanel(new GridLayout(0, 1, 0, 2));
+		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		box.setBorder(boxBorder());
+		return box;
 	}
 
 	private static Border boxBorder()
